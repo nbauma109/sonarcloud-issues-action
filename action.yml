@@ -1,0 +1,55 @@
+name: SonarCloud Issues Reporter
+description: Report SonarCloud annotations in workflow summaries and pull requests.
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  github-token:
+    description: GitHub token with checks read and optional pull requests write permissions.
+    default: ${{ github.token }}
+  commit-sha:
+    description: Full commit SHA to inspect.
+    default: ${{ github.event.pull_request.head.sha || github.sha }}
+  check-name:
+    description: SonarCloud check run name.
+    default: SonarCloud Code Analysis
+  poll-attempts:
+    description: Maximum number of polling attempts (1 to 999).
+    default: '40'
+  poll-interval-seconds:
+    description: Delay between attempts in seconds (0 to 999).
+    default: '15'
+  publish-comment:
+    description: Publish or update a pull request comment.
+    default: 'true'
+outputs:
+  ready:
+    description: Whether a complete annotation report was retrieved.
+    value: ${{ steps.report.outputs.ready }}
+runs:
+  using: composite
+  steps:
+    - name: Report SonarCloud check annotations
+      id: report
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        HEAD_SHA: ${{ inputs.commit-sha }}
+        CHECK_NAME: ${{ inputs.check-name }}
+        POLL_ATTEMPTS: ${{ inputs.poll-attempts }}
+        POLL_INTERVAL_SECONDS: ${{ inputs.poll-interval-seconds }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/report.sh"
+    - name: Publish report on pull request
+      if: >-
+        steps.report.outputs.ready == 'true' &&
+        inputs.publish-comment == 'true' &&
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        HEAD_SHA: ${{ inputs.commit-sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/publish.sh"
