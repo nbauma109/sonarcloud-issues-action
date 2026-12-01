@@ -1,5 +1,5 @@
 name: SonarCloud Issues Reporter
-description: Report SonarCloud annotations in workflow summaries and pull requests.
+description: Log historical SonarCloud issues and report pull request annotations.
 branding:
   icon: check-circle
   color: blue
@@ -22,7 +22,19 @@ inputs:
   publish-comment:
     description: Publish or update a pull request comment.
     default: 'true'
+  sonar-project:
+    description: SonarCloud project key (defaults to owner_repository).
+    default: ''
+  historical-branch:
+    description: Branch for historical issue inventory (defaults to the pull request base or repository default branch).
+    default: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
 outputs:
+  history-ready:
+    description: Whether the historical issue inventory was retrieved completely.
+    value: ${{ steps.history.outputs.history-ready || 'false' }}
+  historical-inventory:
+    description: Path to the historical issue inventory JSON file, when available.
+    value: ${{ steps.history.outputs.historical-inventory }}
   ready:
     description: Whether a complete annotation report was retrieved.
     value: ${{ steps.report.outputs.ready }}
@@ -53,3 +65,16 @@ runs:
         HEAD_SHA: ${{ inputs.commit-sha }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
       run: bash "$GITHUB_ACTION_PATH/scripts/publish.sh"
+    - name: Log historical SonarCloud inventory
+      id: history
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        GH_REPO: ${{ github.repository }}
+        SONAR_PROJECT: ${{ inputs.sonar-project }}
+        SONAR_BRANCH: ${{ inputs.historical-branch }}
+      run: |
+        echo "history-ready=false" >> "$GITHUB_OUTPUT"
+        if ! python3 "$GITHUB_ACTION_PATH/scripts/history.py"; then
+          echo "Historical inventory could not be collected completely."
+        fi

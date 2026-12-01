@@ -1,6 +1,6 @@
 # SonarCloud Issues Reporter
 
-Retrieve existing SonarCloud check annotations directly from GitHub and publish a Markdown report to the workflow summary and, optionally, a pull request comment. No checkout, build tools or SonarCloud token required.
+Retrieve commit-specific SonarCloud check annotations from GitHub and publish them to the workflow summary and, optionally, a pull request comment. Separately retrieve the historical issue inventory from the public SonarCloud API and log it in full. No checkout or build tools required. Public projects do not require a SonarCloud token.
 
 ## Usage
 
@@ -38,8 +38,10 @@ The version reference above is available after the first versioned release. For 
 | poll-attempts | 40 | Maximum attempts (1–999). |
 | poll-interval-seconds | 15 | Delay between attempts (0–999). |
 | publish-comment | true | Set to false for summary-only reporting. |
+| sonar-project | Repository owner and name joined by an underscore | Override the SonarCloud project key. |
+| historical-branch | Pull request base or repository default branch | Branch whose current full issue inventory is logged. |
 
-The runner must provide Bash, GitHub CLI and jq. GitHub-hosted Ubuntu runners include these dependencies. Increase the job timeout if increasing the polling window.
+The runner must provide Bash, GitHub CLI, jq, curl and Python 3. GitHub-hosted Ubuntu runners include these dependencies. Increase the job timeout if increasing the polling window.
 
 ## Behavior
 
@@ -51,7 +53,11 @@ The runner must provide Bash, GitHub CLI and jq. GitHub-hosted Ubuntu runners in
 - Reports a warning if the check does not complete within the polling window.
 - Exposes a `ready` output indicating whether a complete report was retrieved.
 
-This action does not execute SonarCloud analysis, enforce a quality gate, or retrieve findings that SonarCloud has not published as GitHub annotations.
+Historical findings are logged separately as JSON records, never included in the pull request comment. The action records the historical analysis key and revision, validates pagination and checks that the analysis has not changed during retrieval. The historical inventory is the current issue inventory of the selected branch, not an archive of every past analysis. API access or pagination failures produce a warning and do not invalidate the pull request annotation report.
+
+The `history-ready` output indicates whether a complete historical inventory was retrieved, and `historical-inventory` provides the JSON file path for downstream parity analysis. The existing `ready` output remains specific to GitHub check annotations.
+
+This action does not execute SonarCloud analysis or enforce a quality gate. Pull request annotations are limited to findings exposed by GitHub; the historical inventory uses the public SonarCloud API.
 
 ## License
 
