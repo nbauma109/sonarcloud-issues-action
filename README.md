@@ -49,6 +49,8 @@ The runner must provide Bash, GitHub CLI, jq, curl and Python 3. GitHub-hosted U
 - Retrieves every annotation exposed by GitHub and validates the annotation count.
 - Generates source links and SonarCloud issue links when available.
 - Updates a single bot comment on same-repository pull requests, provided the head has not changed.
+- Retains previously reported pull request findings, marking current annotations with ❌ and findings no longer reported with ✅. A finding reported again returns to ❌; the annotation counter always reflects the current scan. Resolved rows retain their last reported source location.
+- Matches findings by SonarCloud issue key when available, otherwise by source location and finding text. Findings already removed from older comments cannot be recovered from the comment. If the combined report exceeds the comment size limit, the existing comment is preserved and the complete report is logged.
 - Skips commenting on fork pull requests and manual runs.
 - Reports a warning if the check does not complete within the polling window.
 - Exposes a `ready` output indicating whether a complete report was retrieved.
