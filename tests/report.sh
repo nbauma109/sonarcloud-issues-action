@@ -20,6 +20,7 @@ cat > "$MOCK_ANNOTATIONS" <<'ANNOTATIONS'
 ANNOTATIONS
 cat > "$RUNNER_TEMP/gh" <<'MOCK'
 #!/usr/bin/env bash
+echo "$*" >> "$RUNNER_TEMP/gh.log"
 case "$*" in
   *check-runs/123/annotations*)
     cat "$MOCK_ANNOTATIONS"
@@ -91,6 +92,19 @@ bash "$root/scripts/publish.sh"
 [[ $(grep -Fc '| ✅ |' "$MOCK_COMMENT") == 1 ]]
 [[ $(grep -Fc '| ❌ |' "$MOCK_COMMENT") == 1 ]]
 grep -F '| ❌ |' "$MOCK_COMMENT" | grep -F "$HEAD_SHA"
+
+# Anything but a number is refused before the API is asked.
+for number in '' 0 '42/../1' 'abc'; do
+  : > "$RUNNER_TEMP/gh.log"
+  if PR_NUMBER="$number" bash "$root/scripts/publish.sh" > /dev/null; then
+    echo "Accepted the pull request number '$number'" >&2
+    exit 1
+  fi
+  if [[ -s "$RUNNER_TEMP/gh.log" ]]; then
+    echo "Asked the API for the pull request number '$number'" >&2
+    exit 1
+  fi
+done
 
 # A stale run must preserve the existing comment.
 cp "$MOCK_COMMENT" "$RUNNER_TEMP/latest.md"

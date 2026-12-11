@@ -22,6 +22,11 @@ inputs:
   publish-comment:
     description: Publish or update a pull request comment.
     default: 'true'
+  pull-request:
+    description: >-
+      Number of the pull request to comment on, for a run which is not of a pull_request event,
+      such as the workflow_run which analyses a fork. Needs commit-sha to be its head.
+    default: ''
   sonar-project:
     description: SonarCloud project key (defaults to owner_repository).
     default: ''
@@ -56,14 +61,15 @@ runs:
       if: >-
         steps.report.outputs.ready == 'true' &&
         inputs.publish-comment == 'true' &&
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository
+        (inputs.pull-request != '' ||
+        (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository))
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         GH_REPO: ${{ github.repository }}
         HEAD_SHA: ${{ inputs.commit-sha }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_NUMBER: ${{ inputs.pull-request || github.event.pull_request.number }}
       run: bash "$GITHUB_ACTION_PATH/scripts/publish.sh"
     - name: Log historical SonarCloud inventory
       id: history
