@@ -92,6 +92,14 @@ bash "$root/scripts/publish.sh"
 [[ $(grep -Fc '| ❌ |' "$MOCK_COMMENT") == 1 ]]
 grep -F '| ❌ |' "$MOCK_COMMENT" | grep -F "$HEAD_SHA"
 
+# Anything but a number is refused before the API is asked.
+for number in '' 0 '42/../1' 'abc'; do
+  if PR_NUMBER="$number" bash "$root/scripts/publish.sh" > /dev/null; then
+    echo "Accepted the pull request number '$number'" >&2
+    exit 1
+  fi
+done
+
 # A stale run must preserve the existing comment.
 cp "$MOCK_COMMENT" "$RUNNER_TEMP/latest.md"
 MOCK_HEAD=changed bash "$root/scripts/publish.sh"

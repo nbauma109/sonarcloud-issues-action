@@ -1,5 +1,10 @@
 set -euo pipefail
 
+if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Expected the number of a pull request."
+  exit 1
+fi
+
 current_head=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
 if [[ "$current_head" != "$HEAD_SHA" ]]; then
   echo "Skipping publication because the pull request head has changed."
