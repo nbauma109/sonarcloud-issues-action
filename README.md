@@ -56,7 +56,7 @@ The `pull_request` run of a fork has a read-only token, so its report is not pub
           historical-branch: ${{ needs.find.outputs.base }}
 ```
 
-Give it a number which the workflow has checked against the commit: what a fork's build recorded is not to be trusted. Nothing is published once the head has moved.
+Give the publishing job a `concurrency` group of the pull request, as two runs would write the same comment. Give it a number which the workflow has checked against the commit: what a fork's build recorded is not to be trusted. Nothing is published once the head has moved.
 
 ## Behavior
 
